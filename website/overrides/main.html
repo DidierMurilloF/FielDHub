@@ -15,13 +15,23 @@
   {% if page and page.canonical_url %}
     {% set title = page.meta.get("title", page.title) %}
     {% set description = page.meta.get("description", config.site_description) %}
+    {% if page.is_homepage %}
+      {% set og_title = "FielDHub: Design of Experiments in R and Shiny for Field Trials" %}
+    {% elif page.meta and page.meta.seo_title %}
+      {% set og_title = page.meta.seo_title %}
+    {% else %}
+      {% set og_title = title ~ " | " ~ config.site_name %}
+    {% endif %}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{{ config.site_name | e }}">
-    <meta property="og:title" content="{{ title | e }}">
+    <meta property="og:title" content="{{ og_title | e }}">
     <meta property="og:description" content="{{ description | e }}">
     <meta property="og:url" content="{{ page.canonical_url | e }}">
-    <meta property="og:image" content="{{ config.site_url }}man/figures/README-diagonal-map-1.png">
-    <meta property="og:image:alt" content="FielDHub field map with replicated checks in a diagonal arrangement">
+    <meta property="og:image" content="{{ config.site_url }}assets/social-card.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="FielDHub: design field trials in R and Shiny">
     <meta name="twitter:card" content="summary_large_image">
     {% if page.is_homepage %}
       <meta name="keywords" content="{{ config.extra.keywords | join(', ') | e }}">

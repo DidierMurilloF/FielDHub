@@ -1,0 +1,37 @@
+<!doctype html>
+<!-- Source of website/static/assets/social-card.png, the link-preview image
+     (og:image) of every page. Re-render from the repository root with:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+       --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 \
+       --screenshot=website/static/assets/social-card.png "file://$PWD/website/social-card.html" -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{font-family:"Avenir Next","Helvetica Neue",sans-serif;color:#fff;
+ background:radial-gradient(circle at 20% 30%,#0f6a4f 0%,#0a5640 40%,#083b2d 100%);position:relative}
+#map{position:absolute;right:-30px;top:-20px;display:grid;grid-template-columns:repeat(16,46px);gap:6px;
+ transform:rotate(-8deg);opacity:.9;
+ -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.15) 30%,rgba(0,0,0,.55) 100%)}
+#map div{height:46px;border-radius:5px;background:rgba(255,255,255,.07)}
+#map .c1{background:#ffc72a}#map .c2{background:#8fd19e}#map .c3{background:#e8a87c}#map .c4{background:#9cc3e6}
+.logo{position:absolute;left:78px;top:150px;height:330px}
+.txt{position:absolute;left:420px;top:150px;width:700px}
+.kicker{font-size:22px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#ffc72a;margin-bottom:18px}
+h1{font-size:60px;line-height:1.05;margin:0 0 22px;font-weight:700}
+p{font-size:25px;line-height:1.4;margin:0;color:#dcefe6;font-weight:500}
+.foot{position:absolute;left:420px;bottom:62px;font-size:21px;font-weight:600;color:#fff;display:flex;gap:14px;align-items:center}
+.pill{border:2px solid #ffc72a;color:#ffc72a;border-radius:999px;padding:5px 16px}
+.url{color:#b9d9cb;font-weight:500}
+</style></head><body>
+<div id="map"></div>
+<img class="logo" src="../man/figures/fieldhub-logo.png">
+<div class="txt">
+ <div class="kicker">Free R package &amp; Shiny app</div>
+ <h1>Design field trials<br>in R and Shiny</h1>
+ <p>Randomize RCBD, lattice, augmented, p-rep and sparse designs, with field maps, field books and trait simulation.</p>
+</div>
+<div class="foot"><span class="pill">On CRAN</span><span class="pill">Open source</span><span class="url">didiermurillof.github.io/FielDHub</span></div>
+<script>
+var m=document.getElementById('map'),s=7;function r(){s=(s*16807)%2147483647;return s/2147483647}
+for(var i=0;i<16*14;i++){var d=document.createElement('div'),x=r();
+ if(x<.06)d.className='c1';else if(x<.1)d.className='c2';else if(x<.13)d.className='c3';else if(x<.16)d.className='c4';m.appendChild(d)}
+</script></body></html>
