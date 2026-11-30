@@ -1,4 +1,18 @@
-# FielDHub 1.7.6 submission notes (draft)
+# FielDHub 1.7.6 submission notes
+
+## Resubmission
+
+This is a resubmission. In this version I have:
+
+- Replaced the relative links to `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`
+  in README.md, which pointed to files not included in the package, with
+  absolute URLs to the GitHub repository.
+
+`R CMD check --as-cran` on the rebuilt tarball, with Pandoc available so the
+README.md and NEWS.md URLs were checked, reported 0 errors, 0 warnings, and
+0 notes.
+
+## Original submission
 
 This update from CRAN version 1.5.0 introduces a compiled block-design engine,
 updates the Shiny app, and expands design layout and trait simulation. NEWS
