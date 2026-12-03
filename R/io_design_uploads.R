@@ -8,14 +8,25 @@
 #' @param data The data frame \code{read_design_upload()} returned.
 #' @param columns Names the design gives the columns it reads.
 #' @param omit_na Whether to drop rows with a missing value.
+#' @param optional Names of further columns kept when the file has them (the
+#'   next columns after \code{columns}); their missing values do not drop a row.
 #' @return A data frame.
 #' @noRd
-shape_design_upload <- function(data, columns, omit_na = TRUE) {
+shape_design_upload <- function(data, columns, omit_na = TRUE, optional = NULL) {
   if (!is.data.frame(data) || ncol(data) < length(columns)) {
     fieldhub_abort("The uploaded file needs at least ", length(columns), " column",
                    if (length(columns) > 1L) "s", ": ", paste(columns, collapse = ", "), ".")
   }
   shaped <- as.data.frame(data[, seq_along(columns), drop = FALSE])
+  extra <- min(length(optional), ncol(data) - length(columns))
+  if (extra > 0L) {
+    # optional columns (e.g. FAMILY, empty on check rows) never drop a row
+    keep <- if (omit_na) stats::complete.cases(shaped) else rep(TRUE, nrow(shaped))
+    shaped <- cbind(shaped, as.data.frame(data[, length(columns) + seq_len(extra), drop = FALSE]))[keep, , drop = FALSE]
+    colnames(shaped) <- c(columns, optional[seq_len(extra)])
+    rownames(shaped) <- NULL
+    return(shaped)
+  }
   if (omit_na) shaped <- stats::na.omit(shaped)
   colnames(shaped) <- columns
   shaped

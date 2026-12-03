@@ -10,6 +10,10 @@
 #' @param force_balance Get balanced unbalanced locations. By default \code{force_balance = TRUE}.
 #' @param data (optional) Data frame with 2 columns: \code{ENTRY | NAME }. ENTRY must be numeric.
 #' @param seed (optional) Real number that specifies the starting seed to obtain reproducible designs.
+#' @param family (optional) Full-sib family label of each line, in the order of the lines
+#'   (the order of \code{data}, without its check rows). When given, the copies are dealt
+#'   to the locations family by family (see Details) instead of by the block search.
+#'   By default \code{family = NULL}.
 #'
 #' @author Didier Murillo [aut],
 #'         Salvador Gezan [aut],
@@ -47,6 +51,21 @@
 #' search. From FielDHub 1.7.0 this search replaces \code{blocksdesign::blocks()},
 #' so allocations for a given seed differ from earlier versions.
 #'
+#' With \code{family}, the copies are instead dealt family by family: every entry gets
+#' \code{floor(copies_per_entry / l)} copies at each location, then the families are taken
+#' in random order (and the lines within a family in random order) and the remaining copies
+#' are dealt cyclically over a random permutation of the locations, shifted by one location
+#' after each full lap. The allocation is as even as the block search's (same copies per
+#' entry and location, totals within one copy), and the lines of each full-sib family are
+#' spread over the locations. This is the family round-robin of a pre-registered simulation
+#' benchmark: in simulated inbred-line programs it spread families over more locations and
+#' slightly lowered the model-based prediction error variance of untested lines in sparse
+#' trials (by about 1\% or less), with essentially no change in p-rep trials. It has not
+#' been shown to improve realized prediction accuracy, selection or yield. It does not
+#' balance how often each pair of locations shares an entry, so its classical D-efficiency
+#' can be slightly lower than the block search's. \code{metadata$allocation_search} then
+#' records \code{stop_reason = "family_round_robin"}.
+#'
 #' The swap search stops after at most 60 seconds; the even-up step and the
 #' final scoring run after it, outside that limit. A run stopped by the limit warns,
 #' records \code{stop_reason = "time_limit"}, and may not be reproducible from its
@@ -66,6 +85,17 @@
 #'    checks = 4,
 #'    seed = 15
 #' )
+#' # Spread full-sib families across the locations
+#' family_example <- do_optim(
+#'    design = "sparse",
+#'    lines = 120,
+#'    l = 4,
+#'    copies_per_entry = 3,
+#'    add_checks = TRUE,
+#'    checks = 4,
+#'    seed = 15,
+#'    family = rep(1:30, each = 4)
+#' )
 #' @export
 do_optim <- function(
     design = "sparse",
@@ -77,7 +107,8 @@ do_optim <- function(
     rep_checks = NULL,
     force_balance = TRUE,
     seed,
-    data = NULL) {
+    data = NULL,
+    family = NULL) {
     validate_locations(l)
     validate_flag(add_checks, "add_checks")
     validate_flag(force_balance, "force_balance")
@@ -115,6 +146,7 @@ do_optim <- function(
     max_entry <- lines
     validate_iteration_budget(lines, "lines")
     validate_allocation_size(lines, l)
+    if (!is.null(family)) family <- validate_family(family, lines)
     if (!is.null(data)) {
         if (design == "sparse") {
             data_input <- data[, 1:2]
@@ -186,8 +218,15 @@ do_optim <- function(
         check_plots <- if (design == "sparse") checks else sum(as.double(rep_checks))
         validate_design_size(allocation_plots + check_plots * as.double(l))
     }
-    # Allocate the copies to the locations (C++ block engine; a table of counts)
-    search <- allocation_blocks(lines, copies_per_entry, l)
+    # Allocate the copies to the locations: by family (round-robin) or by the
+    # C++ block engine; either way a table of counts
+    search <- if (is.null(family)) {
+        allocation_blocks(lines, copies_per_entry, l)
+    } else {
+        dealt <- allocation_family_roundrobin(family, copies_per_entry, l)
+        allocation_check(dealt$allocation, lines, copies_per_entry, l)
+        dealt
+    }
     allocation <- search$allocation
     key_value <- 0
     add_value <- 1
@@ -288,7 +327,7 @@ do_optim <- function(
     out <- new_fieldhub_allocation(out, search = search$record, parameters = list(
         design = design, lines = lines, l = l, copies_per_entry = copies_per_entry,
         add_checks = add_checks, checks = checks, rep_checks = rep_checks,
-        force_balance = force_balance, seed = seed, data = data
+        force_balance = force_balance, seed = seed, data = data, family = family
     ))
     return(out)
 }

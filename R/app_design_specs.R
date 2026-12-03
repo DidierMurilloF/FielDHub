@@ -94,10 +94,11 @@ build_design_specs <- function() {
                       data = function(upload, controls) upload, optim = NULL,
                       field_size = function(design, values) list(nrows = values$nrows, ncols = values$ncols),
                       accept = identity, upload_repeats = NULL, long_running = TRUE,
-                      randomizing = "Randomizing ...", report = NULL) {
+                      randomizing = "Randomizing ...", report = NULL, upload_optional = NULL) {
     list(
       module = module, title = title, engine = engine, controls = controls, upload = upload,
-      upload_shape = function(data) upload_check(shape_design_upload(data, upload_columns)),
+      upload_shape = function(data) upload_check(shape_design_upload(data, upload_columns,
+                                                                     optional = upload_optional)),
       data = data, values = values,
       args = get(paste0("design_args_", module), mode = "function"),
       kind = "spatial", optim = optim, steps = steps, setup = setup, entries = entries,
@@ -724,18 +725,18 @@ build_design_specs <- function() {
     # of one location holds its share of the entries and the checks
     sparse_allocation = spatial("sparse_allocation", "Unreplicated Designs: Sparse Allocation",
       sparse_allocation, report = "check_spacing", upload = "sparse_allocation",
-      upload_columns = c("ENTRY", "NAME"), file_tag = "Diagonal_",
+      upload_columns = c("ENTRY", "NAME"), upload_optional = "FAMILY", file_tag = "Diagonal_",
       optim = list(engine = do_optim, args = design_args_sparse_allocation_optim, into = "sparse_list"),
       controls = c(
         list(ctl_count("lines", 380, min = 50), ctl_checks(4, max = 10, choices = 1:10), ctl_locations_from(5, 3),
-             ctl_copies_per_entry()),
+             ctl_copies_per_entry(), ctl_flag("by_family")),
         check_spacing_controls(), spatial_shared(), list(ctl_seed())
       ),
       values = function(controls, data) {
         c(list(lines = controls$lines, checks = controls$checks, l = controls$l,
                copies_per_entry = controls$copies_per_entry, planter = controls$planter,
                plot_start = controls$plot_start, seed = controls$seed, expt_name = controls$expt_name,
-               location_names = controls$location_names,
+               location_names = controls$location_names, by_family = controls$by_family,
                entries = sparse_entries(controls$lines, controls$checks, controls$l, data)),
           check_spacing_values(controls))
       },
@@ -766,6 +767,7 @@ build_design_specs <- function() {
     # location may get a field size of its own
     multi_loc_preps = spatial("multi_loc_preps", "Optimized Multi-Location P-rep Design",
       multi_location_prep, upload = "multi_loc_prep", upload_columns = c("ENTRY", "NAME"),
+      upload_optional = "FAMILY",
       upload_check = check_numeric_entries_upload, file_tag = "pREP_", report = "replicate_spacing",
       randomizing = "Running p-rep optimization ...",
       optim = list(engine = do_optim, args = design_args_multi_loc_preps_optim, into = "optim_list"),
@@ -778,11 +780,12 @@ build_design_specs <- function() {
              ctl_dependent_select("copies_per_entry", depends_on = "l", options = function(values, data) {
                prep_copies_choices(values$l)
              }),
-             ctl_flag("allow_fillers"), ctl_flag("rowcol_distinct")),
+             ctl_flag("allow_fillers"), ctl_flag("rowcol_distinct"), ctl_flag("by_family")),
         spatial_shared(), list(ctl_seed())
       ),
       values = function(controls, data) {
-        list(lines = controls$lines, checks = controls$checks, rep_checks = controls$rep_checks,
+        list(lines = controls$lines, by_family = controls$by_family, checks = controls$checks,
+             rep_checks = controls$rep_checks,
              l = controls$l, copies_per_entry = controls$copies_per_entry,
              allow_fillers = controls$allow_fillers, rowcol_distinct = controls$rowcol_distinct,
              planter = controls$planter,

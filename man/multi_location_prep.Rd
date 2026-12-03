@@ -25,7 +25,8 @@ multi_location_prep(
   max_fillers = NULL,
   year = NULL,
   rowcol_penalty = 0,
-  rowcol_scope = "pairs"
+  rowcol_scope = "pairs",
+  by_family = FALSE
 )
 }
 \arguments{
@@ -60,7 +61,8 @@ multi_location_prep(
 \item{spread_reps}{A logical value indicating whether to maximize the spatial
 distance between replicated treatments in the field. Default is \code{TRUE}.}
 
-\item{data}{(optional) Data frame with 2 columns: \code{ENTRY | NAME }. ENTRY must be numeric.}
+\item{data}{(optional) Data frame with 2 columns: \code{ENTRY | NAME }. ENTRY must be numeric.
+With \code{by_family = TRUE}, a third column \code{FAMILY} is required.}
 
 \item{allow_fillers}{A logical value indicating whether field dimensions may
 exceed the number of experimental plots. Fillers occupy the terminal cells
@@ -84,6 +86,13 @@ It needs \code{spread_reps = TRUE}.}
 
 \item{rowcol_scope}{\code{"pairs"} (default) covers the entries with exactly
 two copies; \code{"all"} also covers the checks and any entry with more copies.}
+
+\item{by_family}{Logical. When \code{TRUE}, \code{data} must have a third column,
+\code{FAMILY}, with the full-sib family of every line (check rows may leave it empty),
+and the lines are allocated to the locations family by family with
+\code{\link{do_optim}(..., family = )}, so that each family is spread over the
+locations. The field book then has a \code{FAMILY} column. By default
+\code{by_family = FALSE}.}
 }
 \value{
 A list of class \code{FielDHub} with several elements.

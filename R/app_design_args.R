@@ -501,8 +501,23 @@ design_args_sparse_allocation_optim <- function(values, data = NULL) {
     add_checks = TRUE,
     checks = as_design_number(values[["checks"]]),
     seed = as_design_number(values[["seed"]]),
-    data = data
+    data = data,
+    family = upload_family_labels(values, data, as_design_number(values[["checks"]]))
   )
+}
+
+#' Family labels of the lines when the page allocates by family
+#'
+#' @description \code{NULL} unless the "Spread families across locations" box
+#' is checked; then the uploaded list must have a FAMILY column.
+#' @noRd
+upload_family_labels <- function(values, data, checks) {
+  if (!isTRUE(values[["by_family"]])) return(NULL)
+  if (is.null(data) || !"FAMILY" %in% names(data)) {
+    fieldhub_abort("To spread families across locations, import an entries list with three ",
+                   "columns: ENTRY, NAME and FAMILY.")
+  }
+  family_from_data(data, checks %||% 0L, as_design_number(values[["lines"]]))$family
 }
 
 #' Build sparse_allocation() arguments for the sparse allocation module
@@ -537,7 +552,8 @@ design_args_sparse_allocation <- function(values, data = NULL) {
     sparse_list = values[["sparse_list"]],
     seed = as_design_number(values[["seed"]]),
     data = data,
-    checksPercent = as_design_number(values[["checksPercent"]])
+    checksPercent = as_design_number(values[["checksPercent"]]),
+    by_family = isTRUE(values[["by_family"]])
   ) |> c(check_spacing_args(values))
   drop_null_args(args, c("nrows", "ncols", "exptName", "locationNames", "sparse_list"))
 }
@@ -634,7 +650,8 @@ design_args_multi_loc_preps_optim <- function(values, data = NULL) {
     checks = checks,
     rep_checks = rep_checks,
     seed = as_design_number(values[["seed"]]),
-    data = data
+    data = data,
+    family = upload_family_labels(values, data, if (!is.null(checks) && !is.null(rep_checks)) checks else 0L)
   )
 }
 
@@ -675,7 +692,8 @@ design_args_multi_loc_preps <- function(values, data = NULL) {
     seed = as_design_number(values[["seed"]]),
     data = data,
     allow_fillers = values[["allow_fillers"]] %||% FALSE,
-    rowcol_penalty = if (isTRUE(values[["rowcol_distinct"]])) Inf else 0
+    rowcol_penalty = if (isTRUE(values[["rowcol_distinct"]])) Inf else 0,
+    by_family = isTRUE(values[["by_family"]])
   )
   drop_null_args(args, c("nrows", "ncols", "exptName", "locationNames", "optim_list"))
 }

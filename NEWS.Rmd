@@ -18,6 +18,37 @@ knitr::opts_chunk$set(
 
 # Changelog
 
+# FielDHub 1.8.0
+
+## Allocate lines to locations by full-sib family
+
+- `do_optim()` has a new argument, `family`: the full-sib family label of
+  each line, in the order of the lines. When it is given, the copies are
+  dealt to the locations family by family instead of by the block search,
+  so the lines of each family are spread over the locations. The
+  allocation is as even as the block search's (same copies per entry and
+  location, totals within one copy) and is recorded with
+  `stop_reason = "family_round_robin"`.
+- `sparse_allocation()` and `multi_location_prep()` have a new argument,
+  `by_family` (default `FALSE`). With `by_family = TRUE`, `data` needs a
+  third column, `FAMILY` (check rows may leave it empty); the lines are
+  allocated by family and the field book gets a `FAMILY` column after
+  `TREATMENT` (empty for checks and fillers).
+- In the Shiny app, the Sparse Allocation and Optimized Multi-Location
+  P-rep pages have a **Spread families across locations (FAMILY column)**
+  box. An imported entries list may have a third `FAMILY` column.
+- The rule is the family round-robin evaluated in a pre-registered
+  simulation benchmark of inbred-line programs. There it spread families
+  over more locations and slightly lowered the model-based prediction
+  error variance of untested lines in sparse trials (about 1% or less),
+  with essentially no change in p-rep trials; it has not been shown to
+  improve realized prediction accuracy, selection or yield. A validation
+  run against this version's default found that the default spreads
+  families no better than a random allocation. The dealing rule does not
+  balance how often two locations share an entry, so its classical
+  D-efficiency can be slightly lower than the block search's.
+- Results made without `family` or `by_family` are unchanged.
+
 # FielDHub 1.7.6
 
 ## Spatial correlations drawn for each simulated trial

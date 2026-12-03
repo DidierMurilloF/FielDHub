@@ -42,9 +42,9 @@ app_sidebar_layout <- function(spec) {
       location_row, list("planter"), spatial_end),
     diagonal_multiple = c(list("sameEntries", "upload_file", "lines", "blocks", "checks",
       "spread_checks", "dist_method"), location_row, list(c("stacked", "planter")), spatial_end),
-    sparse_allocation = c(list("upload_file", "lines", "checks", "spread_checks", "dist_method"), location_row,
+    sparse_allocation = c(list("upload_file", "by_family", "lines", "checks", "spread_checks", "dist_method"), location_row,
       list("copies_per_entry", "planter"), spatial_end),
-    multi_loc_preps = c(list("upload_file", "lines", "use_checks", c("checks", "rep_checks")),
+    multi_loc_preps = c(list("upload_file", "by_family", "lines", "use_checks", c("checks", "rep_checks")),
       location_row, list(c("copies_per_entry", "planter"), "allow_fillers", "rowcol_distinct"), spatial_end),
     c(list("upload_file"), as.list(vapply(spec$controls, `[[`, "", "id")))
   )

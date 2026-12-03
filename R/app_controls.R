@@ -72,6 +72,7 @@ fieldhub_control_concepts <- function() {
     sameEntries = list(label = "Repeat entries across experiments", value = FALSE),
     allow_fillers = list(label = "Allow filler plots", value = TRUE),
     rowcol_distinct = list(label = "Keep copies in distinct rows and columns", value = TRUE),
+    by_family = list(label = "Spread families across locations (FAMILY column)", value = FALSE),
     # Steps of the spatial pages, offered after Generate design or Randomize field
     dimensions = list(label = "Field dimensions"),
     multi_dimension = list(label = "Set different dimensions across locations", value = FALSE),

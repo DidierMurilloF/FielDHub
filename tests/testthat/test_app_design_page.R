@@ -1061,6 +1061,26 @@ test_that("uploads keep, name and complete the design's columns, and need two fa
                        function() shape_design_upload("file", "A")), "", case = "unusable file")
   expect_error(check_factorial_upload(two[1:2, ]), "More than one factor", class = "fieldhub_input_error")
   expect_error(design_upload_data(NULL), "Check the input file", class = "fieldhub_input_error")
+  # An optional FAMILY column is kept, and an empty FAMILY (check rows) never drops a row
+  family_file <- data.frame(ENTRY = 1:4, NAME = c("CH1", "L1", "L2", NA), FAMILY = c(NA, "F1", "F2", "F3"))
+  expect_equal(shape_design_upload(family_file, c("ENTRY", "NAME"), optional = "FAMILY"),
+               data.frame(ENTRY = 1:3, NAME = c("CH1", "L1", "L2"), FAMILY = c(NA, "F1", "F2")))
+})
+
+test_that("the allocation pages pass the uploaded FAMILY column when the family box is checked", {
+  data <- data.frame(ENTRY = 1:64, NAME = paste0("N", 1:64), FAMILY = c(rep(NA, 4), rep(1:15, each = 4)))
+  values <- list(lines = 60, l = 4, copies_per_entry = 2, checks = 4, seed = 8, by_family = TRUE)
+  prep_values <- list(lines = 60, l = 3, copies_per_entry = 4, seed = 8, by_family = TRUE)
+  family <- as.character(rep(1:15, each = 4))
+  built <- list(
+    sparse = do.call(do_optim, design_args_sparse_allocation_optim(values, data))$allocation,
+    prep = do.call(do_optim, design_args_multi_loc_preps_optim(prep_values, data[-(1:4), ]))$allocation)
+  direct <- list(
+    sparse = do_optim("sparse", 60, 4, 2, add_checks = TRUE, checks = 4, seed = 8, family = family)$allocation,
+    prep = do_optim("prep", 60, 3, 4, seed = 8, family = family)$allocation)
+  expect_equal(built, direct)
+  expect_error(design_args_sparse_allocation_optim(values, data[, 1:2]), "ENTRY, NAME and FAMILY",
+               class = "fieldhub_input_error")
 })
 
 # --- Steps of a spatial page: field sizes and percentages of checks ----------

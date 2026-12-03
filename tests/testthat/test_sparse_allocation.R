@@ -240,3 +240,105 @@ test_that("allocation sizes the search cannot take are explained in the user's t
   expect_error(do_optim("sparse", 2e5, 600, 2, add_checks = TRUE, checks = 1, seed = 1),
                "line-location pairs", class = "fieldhub_input_error")
 })
+
+# ---- Allocation by full-sib family (do_optim(family = ), by_family = TRUE) ----
+
+# Reference: the family round-robin exactly as evaluated in the pre-registered
+# simulation benchmark (FielDHub-pedigree-benchmark tools/m3/methods.R,
+# m3_roundrobin), kept here unchanged as an independent implementation.
+rr_reference <- function(cross_key, L, s, seed) {
+  set.seed(seed)
+  v <- length(cross_key)
+  q <- s %/% L
+  rho <- s - q * L
+  fams <- unique(cross_key)
+  fams <- fams[sample.int(length(fams))]
+  ord <- unlist(lapply(fams, function(f) {
+    i <- which(cross_key == f)
+    i[sample.int(length(i))]
+  }), use.names = FALSE)
+  perm <- sample.int(L)
+  X <- matrix(as.integer(q), v, L)
+  k <- 0L
+  for (i in ord) for (r in seq_len(rho)) {
+    k <- k + 1L
+    e <- perm[(k - 1L + (k - 1L) %/% L) %% L + 1L]
+    X[i, e] <- X[i, e] + 1L
+  }
+  X
+}
+
+test_that("allocation by family is the benchmarked round-robin, for sparse and p-rep shapes", {
+  cases <- list(  # lines, locations, copies, families, seed
+    sparse_l4_s2 = list(100, 4, 2, rep(paste0("F", 1:20), each = 5), 11),
+    sparse_l6_s5 = list(120, 6, 5, rep(1:8, times = 15), 12),
+    sparse_singletons = list(61, 5, 3, c(paste0("S", 1:21), rep(c("A", "B"), each = 20)), 13),
+    prep_l4_s5 = list(100, 4, 5, rep(paste0("F", 1:25), each = 4), 14),
+    prep_l3_s8 = list(75, 3, 8, factor(rep(c("x", "y", "z"), 25)), 15),
+    prep_l6_s7 = list(90, 6, 7, rep(paste0("F", 1:45), each = 2), 16))
+  wrong <- character()
+  for (name in names(cases)) {
+    a <- cases[[name]]
+    got <- alloc_optim(a[[1]], a[[2]], a[[3]], a[[5]], family = a[[4]])
+    X <- unname(as.matrix(got$allocation)); storage.mode(X) <- "integer"
+    if (!identical(X, rr_reference(as.character(a[[4]]), a[[2]], a[[3]], a[[5]])) ||
+        !alloc_is_even(got, a[[3]], a[[2]]) ||
+        !identical(got$metadata$allocation_search$stop_reason, "family_round_robin")) wrong <- c(wrong, name)
+  }
+  expect(length(wrong) == 0L, paste("not the benchmarked round-robin:", paste(wrong, collapse = ", ")))
+})
+
+test_that("by_family puts each line's FAMILY in the field book by ENTRY and reproduces from metadata", {
+  set.seed(42)
+  sparse_data <- data.frame(ENTRY = c(1001:1004, sample(1005:1124)), NAME = paste0("N", 1:124),
+                            FAMILY = c(rep(NA, 4), rep(paste0("F", 1:30), each = 4)))
+  prep_data <- data.frame(ENTRY = c(501:503, sample(504:603)), NAME = paste0("P", 1:103),
+                          FAMILY = c(rep("", 3), rep(paste0("G", 1:25), each = 4)))
+  cases <- list(
+    sparse = list(fn = sparse_allocation, data = sparse_data, checks = 4,
+                  args = list(lines = 120, l = 4, copies_per_entry = 2, checks = 4, seed = 3)),
+    prep = list(fn = multi_location_prep, data = prep_data, checks = 3,
+                args = list(lines = 100, l = 4, copies_per_entry = 5, checks = 3, rep_checks = c(2, 2, 2),
+                            seed = 4, allow_fillers = TRUE)))
+  wrong <- character()
+  for (name in names(cases)) {
+    case <- cases[[name]]
+    with_family <- suppressWarnings(do.call(case$fn, c(case$args, list(data = case$data, by_family = TRUE))))
+    without <- suppressWarnings(do.call(case$fn, c(case$args, list(data = case$data))))
+    fb <- as.data.frame(with_family$fieldBook)
+    lines <- case$data[-seq_len(case$checks), ]
+    expected <- lines$FAMILY[match(fb$ENTRY, lines$ENTRY)]
+    again <- suppressWarnings(do.call(case$fn, with_family$metadata$parameters))
+    if (!identical(fb$FAMILY, expected) || !any(is.na(fb$FAMILY)) ||
+        !identical(as.data.frame(again$fieldBook), fb) ||
+        "FAMILY" %in% names(without$fieldBook) || "by_family" %in% names(without$metadata$parameters))
+      wrong <- c(wrong, name)
+  }
+  expect(length(wrong) == 0L, paste("FAMILY column or reproduction wrong:", paste(wrong, collapse = ", ")))
+})
+
+test_that("family labels are refused by class when they cannot describe the lines", {
+  two_columns <- data.frame(ENTRY = 1:124, NAME = paste0("N", 1:124))
+  three_columns <- cbind(two_columns, FAMILY = c(rep(NA, 4), rep(1:30, each = 4)))
+  unlabelled <- replace(three_columns, "FAMILY", list(c(rep(NA, 4), NA, rep(1:30, each = 4)[-1])))
+  optim <- function(family = NULL) do_optim("sparse", 120, 4, 2, add_checks = TRUE, checks = 4, seed = 9,
+                                            family = family)
+  plain <- optim()
+  other <- optim(rep(1:24, each = 5))
+  sparse <- function(...) sparse_allocation(lines = 120, l = 4, copies_per_entry = 2, checks = 4, seed = 9,
+                                           by_family = TRUE, ...)
+  # control: the allocation made with the data's own FAMILY column builds
+  expect_s3_class(suppressWarnings(sparse(data = three_columns, sparse_list = optim(rep(1:30, each = 4)))),
+                  "fieldhub_sparse_allocation")
+  calls <- list(
+    short_family = function() alloc_optim(60, 4, 2, 9, family = rep(1:10, each = 5)),
+    missing_label = function() alloc_optim(60, 4, 2, 9, family = c(NA, rep(1:12, each = 5)[-1])),
+    blank_label = function() alloc_optim(60, 4, 2, 9, family = c(" ", rep(1:12, each = 5)[-1])),
+    no_family_column = function() sparse(data = two_columns),
+    line_without_family = function() sparse(data = unlabelled),
+    allocation_without_family = function() sparse(data = three_columns, sparse_list = plain),
+    allocation_other_family = function() sparse(data = three_columns, sparse_list = other))
+  refused <- vapply(calls, function(call) inherits(tryCatch(suppressWarnings(call()), error = identity), "fieldhub_input_error"),
+                    logical(1))
+  expect(all(refused), paste("accepted:", paste(names(calls)[!refused], collapse = ", ")))
+})

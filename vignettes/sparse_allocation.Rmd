@@ -334,4 +334,42 @@ The figure above shows a map of an experiment randomized as an unreplicated arra
 The light plots represent the unreplicated treatments, while the muted coloured check plots are
 replicated throughout the field in a systematic diagonal arrangement. Filler plots are white with grey labels.
 
+## 3. Spreading full-sib families across locations
+
+When some lines are full sibs, a block-design allocation does not know it: by chance it can
+send most of a family to the same locations. With `by_family = TRUE`, `sparse_allocation()`
+deals the copies family by family instead, so each family is spread over the locations. The
+entry list then needs a third column, `FAMILY`, with the full-sib family of every line (the
+check rows, at the top, may leave it empty). The field book gets a `FAMILY` column.
+
+```{r, echo = TRUE, warning = FALSE, comment = ''}
+entries <- data.frame(
+  ENTRY = 1:124,
+  NAME = c(paste0("CHECK", 1:4), paste0("LINE", 1:120)),
+  FAMILY = c(rep(NA, 4), rep(paste0("CROSS", 1:30), each = 4))
+)
+sparse_family <- sparse_allocation(
+  lines = 120,
+  l = 4,
+  copies_per_entry = 2,
+  checks = 4,
+  data = entries,
+  by_family = TRUE,
+  seed = 16
+)
+head(sparse_family$fieldBook)
+```
+
+Each of the 30 families (four lines, eight copies) now has lines at all four locations:
+
+```{r, echo = TRUE}
+lines_only <- subset(sparse_family$fieldBook, !is.na(FAMILY))
+table(rowSums(table(lines_only$FAMILY, lines_only$LOCATION) > 0))
+```
+
+In a pre-registered simulation of inbred-line programs, this family round-robin spread
+families over more locations and slightly lowered the model-based prediction error variance of
+untested lines (about 1% or less); it has not been shown to improve realized prediction
+accuracy or selection. See `?do_optim` for the rule.
+
 ## References

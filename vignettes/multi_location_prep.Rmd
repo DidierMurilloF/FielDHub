@@ -400,4 +400,30 @@ Also, for example the location five:
 plot(optim_multi_prep, l = 5)
 ```
 
+### Spreading full-sib families across locations
+
+With `by_family = TRUE` and a third `FAMILY` column in `data`, the extra copies are dealt to the
+locations family by family (see `?do_optim`), and the field book gets a `FAMILY` column. In p-rep
+trials every line is already planted at every location, so this only decides where each family's
+second plots go; in simulations it made essentially no difference to model-based precision.
+
+```{r, echo = TRUE, warning = FALSE}
+prep_entries <- data.frame(
+  ENTRY = 1:153,
+  NAME = c(paste0("CHECK", 1:3), paste0("LINE", 1:150)),
+  FAMILY = c(rep(NA, 3), rep(paste0("CROSS", 1:30), each = 5))
+)
+prep_family <- multi_location_prep(
+  lines = 150,
+  l = 5,
+  copies_per_entry = 7,
+  checks = 3,
+  rep_checks = c(6, 6, 6),
+  data = prep_entries,
+  by_family = TRUE,
+  seed = 2456
+)
+head(prep_family$fieldBook)
+```
+
 ## References
